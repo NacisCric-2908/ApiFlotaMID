@@ -27,6 +27,9 @@ RUN uv sync --frozen --no-install-project
 COPY pytest.ini ./
 COPY simuladores ./simuladores
 COPY docs ./docs
+# Las pruebas de documentación verifican los enlaces locales desde docs/.
+COPY infra ./infra
+COPY .github/workflows ./.github/workflows
 COPY tests ./tests
 USER app
 CMD ["pytest", "-q"]
