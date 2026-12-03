@@ -27,6 +27,9 @@ RUN uv sync --frozen --no-install-project
 COPY pytest.ini ./
 COPY simuladores ./simuladores
 COPY docs ./docs
+# La guía de despliegue enlaza a estos archivos y una prueba verifica que existan.
+COPY infra ./infra
+COPY .github/workflows ./.github/workflows
 COPY tests ./tests
 USER app
 CMD ["pytest", "-q"]

@@ -111,3 +111,39 @@ async def test_si_el_gateway_no_da_token_el_error_lo_dice():
         with pytest.raises(ServicioNoDisponible) as e:
             await crear(http).esta_en_zona_prohibida(4.7, -74.0)
     assert e.value.servicio == "gateway-token"
+
+
+async def test_si_el_gateway_no_tiene_ruta_de_token_sigue_sin_bearer():
+    """Azure API Management del clúster: /token responde 404 y las zonas se consultan sin token."""
+    peticiones: list[httpx.Request] = []
+
+    def handler(request):
+        peticiones.append(request)
+        if request.url.path == "/token":
+            return httpx.Response(404, json={"statusCode": 404})
+        return httpx.Response(200, json={"permitida": False, "zonas": []})
+
+    async with cliente_simulado(handler) as http:
+        zonas = crear(http)
+        assert await zonas.esta_en_zona_prohibida(4.7, -74.0) is True
+        assert await zonas.esta_en_zona_prohibida(4.7, -74.0) is True
+    assert [p.url.path for p in peticiones].count("/token") == 1  # se recuerda que no hay OAuth2
+    consultas = [p for p in peticiones if p.url.path != "/token"]
+    assert len(consultas) == 2 and all("authorization" not in p.headers for p in consultas)
+
+
+async def test_sin_tokens_no_pide_token_y_envia_la_llave_de_suscripcion():
+    peticiones: list[httpx.Request] = []
+
+    def handler(request):
+        peticiones.append(request)
+        return httpx.Response(200, json={"permitida": True, "zonas": []})
+
+    async with cliente_simulado(handler) as http:
+        zonas = ZonasHttp(http, "http://gw/", "/viajes/zonas/verificar", None, reintentos=0, backoff_s=0,
+                          llave_suscripcion="llave-apim")
+        assert await zonas.esta_en_zona_prohibida(4.7, -74.0) is False
+    (p,) = peticiones
+    assert p.url.path == "/viajes/zonas/verificar"
+    assert "authorization" not in p.headers
+    assert p.headers["ocp-apim-subscription-key"] == "llave-apim"

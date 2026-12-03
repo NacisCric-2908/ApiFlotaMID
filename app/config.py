@@ -17,11 +17,13 @@ class Settings(BaseSettings):
     flota_crud_url: str
     flota_crud_secret: str
 
-    # Del MID hacia Viajes y zonas: siempre por el gateway, con el token de este MID (OAuth2 client credentials)
+    # Del MID hacia Viajes y zonas: siempre por el gateway. Con CLIENT_ID se usa el token de este MID (OAuth2 client
+    # credentials); sin CLIENT_ID, o si el gateway responde 404 en /token (Azure API Management del clúster), sin token.
     gateway_url: str
     gateway_token_url: str | None = None  # por defecto: gateway_url + /token
-    client_id: str
-    client_secret: str
+    client_id: str = ""
+    client_secret: str = ""
+    gateway_subscription_key: str = ""  # Ocp-Apim-Subscription-Key, solo si el API Management lo exige
     token_scope: str = "zonas:leer"
     zonas_ruta: str = "/viajes/zonas/verificar"
 

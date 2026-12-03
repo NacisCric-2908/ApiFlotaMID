@@ -7,7 +7,8 @@ MID (capa de lógica de negocio) del grupo **Flota** del clúster Rodar. No guar
 | **Lenguaje y framework** | Python 3.12 y FastAPI |
 | **Arquitectura** | Hexagonal (puertos y adaptadores): ver más abajo y la página «Hexagonal - Flota» de `Proyecto Rodar.drawio` |
 | **Dependencias** | [uv](https://docs.astral.sh/uv/) (`pyproject.toml` y `uv.lock`) |
-| **Contrato** | [`docs/openapi.json`](docs/openapi.json) (alcances y errores declarados) |
+| **Contrato** | [`docs/openapi.json`](docs/openapi.json) (OpenAPI 3.1, alcances y errores declarados) y [`docs/openapi-3.0.3.json`](docs/openapi-3.0.3.json) (para Azure API Management) |
+| **En la nube** | Por el gateway del clúster: `https://rodar-api-gateway.azure-api.net/flota-mid/...` (ver [docs/integracion.md](docs/integracion.md#0-datos-de-conexión)) |
 | **Todo corre en Docker** | No hace falta instalar Python, uv ni los demás servicios |
 
 ## Documentación
@@ -59,7 +60,7 @@ El núcleo solo conoce los **puertos** (interfaces). Qué hay detrás lo deciden
 | `app/adaptadores/salida/` | Clientes: CRUD de Flota, Viajes y zonas por el gateway, token del gateway, reloj |
 | `app/config.py`, `app/main.py` | Configuración y composición (`crear_app` acepta puertos simulados) |
 | `simuladores/` | Simulador del CRUD de Flota, de Viajes y zonas y del token del gateway (solo desarrollo y pruebas) |
-| `tests/` | 148 pruebas |
+| `tests/` | 150 pruebas |
 
 ## Cómo se conecta con los demás servicios
 
@@ -67,7 +68,7 @@ El núcleo solo conoce los **puertos** (interfaces). Qué hay detrás lo deciden
 | --- | --- | --- |
 | Gateway → MID | El gateway agrega `X-Gateway-Secret`; el MID responde `401` sin ella | `GATEWAY_SECRET` |
 | MID → CRUD de Flota | Directo, entre servicios, enviando el secreto **del CRUD** | `FLOTA_CRUD_URL`, `FLOTA_CRUD_SECRET` |
-| MID → Viajes y zonas | **Siempre por el gateway**, con el token de este MID (OAuth2 *client credentials*, se guarda y se renueva solo) | `GATEWAY_URL`, `CLIENT_ID`, `CLIENT_SECRET` |
+| MID → Viajes y zonas | **Siempre por el gateway**. Si hay `CLIENT_ID`, pide token (OAuth2 *client credentials*, se guarda y se renueva solo); si no hay, o si `/token` responde 404 (el APIM del clúster), va sin token | `GATEWAY_URL`, `CLIENT_ID`, `CLIENT_SECRET`, `GATEWAY_SUBSCRIPTION_KEY` |
 
 ## Ejecución
 
@@ -86,7 +87,7 @@ Sin `.env`, el MID apunta al simulador (`docker compose --profile simulado`). Pa
 make test        # docker compose --profile test run --rm --build test
 ```
 
-148 pruebas, todas **sin red**: las reglas con dobles de los puertos; los adaptadores con `httpx.MockTransport` (reintentos, token, paginación, 401); la API completa; y el MID de punta a punta contra el simulador (recomendación, alertas, caídas de cada servicio, credenciales equivocadas). Otras pruebas fallan si `docs/openapi.json` o la guía se desactualizan.
+150 pruebas, todas **sin red**: las reglas con dobles de los puertos; los adaptadores con `httpx.MockTransport` (reintentos, token, paginación, 401); la API completa; y el MID de punta a punta contra el simulador (recomendación, alertas, caídas de cada servicio, credenciales equivocadas). Otras pruebas fallan si `docs/openapi.json` o la guía se desactualizan.
 
 ## Configuración
 
@@ -96,7 +97,9 @@ Ver [`.env.example`](.env.example). Los secretos y las URLs no tienen valor por 
 | --- | --- | --- |
 | `GATEWAY_SECRET` | — | Secreto que el gateway envía al MID |
 | `FLOTA_CRUD_URL`, `FLOTA_CRUD_SECRET` | — | CRUD de Flota y su secreto |
-| `GATEWAY_URL`, `CLIENT_ID`, `CLIENT_SECRET` | — | Gateway y credenciales de este MID |
+| `GATEWAY_URL` | — | Gateway del clúster (`https://rodar-api-gateway.azure-api.net`) |
+| `CLIENT_ID`, `CLIENT_SECRET` | vacío | Credenciales de este MID. Vacías: no se pide token |
+| `GATEWAY_SUBSCRIPTION_KEY` | vacío | Llave de suscripción del APIM, solo si la pide (`Ocp-Apim-Subscription-Key`) |
 | `GATEWAY_TOKEN_URL` | `GATEWAY_URL` + `/token` | Ruta del token |
 | `TOKEN_SCOPE` | `zonas:leer` | Alcance que se pide al gateway |
 | `ZONAS_RUTA` | `/viajes/zonas/verificar` | Ruta de Viajes y zonas, detrás del gateway |
@@ -112,7 +115,7 @@ Ver [`.env.example`](.env.example). Los secretos y las URLs no tienen valor por 
 
 ## Metodología
 
-Git flow con microcommits: `main` (versiones), `develop` (integración) y una rama `feature/*` por bloque de trabajo, fusionada a `develop` con `--no-ff`. Todo corre en Docker; las dependencias se manejan con uv (`make add pkg=...`, `make lock`). Cuando cambie el contrato: `make openapi`.
+Git flow con microcommits: `main` (versiones), `develop` (integración) y una rama `feature/*` por bloque de trabajo, fusionada a `develop` con `--no-ff`. Todo corre en Docker; las dependencias se manejan con uv (`make add pkg=...`, `make lock`). Cuando cambie el contrato: `make openapi` (genera `docs/openapi.json` y `docs/openapi-3.0.3.json`).
 
 ## Aportes de cada integrante
 
