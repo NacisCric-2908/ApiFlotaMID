@@ -46,9 +46,10 @@ def crear_app(
             tokens = TokenGateway(
                 http, settings.url_token, settings.client_id, settings.client_secret, settings.token_scope,
                 reintentos=reintentos, backoff_s=backoff,
-            )  # fmt: skip
+            ) if settings.client_id else None  # fmt: skip
             puerto_zonas = ZonasHttp(
-                http, settings.gateway_url, settings.zonas_ruta, tokens, reintentos=reintentos, backoff_s=backoff
+                http, settings.gateway_url, settings.zonas_ruta, tokens, reintentos=reintentos, backoff_s=backoff,
+                llave_suscripcion=settings.gateway_subscription_key,
             )
         app.state.contenedor = Contenedor(
             vehiculos=puerto_vehiculos,
