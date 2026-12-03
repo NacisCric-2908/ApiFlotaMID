@@ -3,7 +3,7 @@
   "info": {
     "title": "API Flota MID - Recomendaciones y alertas",
     "description": "MID de Flota del clúster Rodar: recomienda los mejores vehículos cerca de un punto y lista las alertas operativas de la flota. Combina el CRUD de Flota con las zonas de Viajes y zonas.",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
