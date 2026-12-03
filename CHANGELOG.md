@@ -2,7 +2,23 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
-## [0.1.0] - 2026-11-22 (en desarrollo, sin publicar)
+## [0.2.0] - 2026-12-02
+
+### Agregado
+
+- Contrato **OpenAPI 3.0.3** (`docs/openapi-3.0.3.json`) para importar en Azure API Management; `make openapi` genera los dos.
+- `GATEWAY_SUBSCRIPTION_KEY`: si el APIM pide llave de suscripción, se envía en `Ocp-Apim-Subscription-Key`.
+
+### Cambiado
+
+- **El token del gateway es opcional.** Sin `CLIENT_ID` no se pide; si `/token` responde 404 (el APIM del clúster no tiene esa ruta), el MID sigue sin token en vez de fallar. Así funciona con el gateway real del clúster (`https://rodar-api-gateway.azure-api.net`) y con el diseño con tokens del repositorio `ApiGateway`.
+- Documentación con el gateway real: prefijo `/flota-mid` (`docs/integracion.md` §0).
+
+### Corregido
+
+- La imagen de pruebas incluye `infra/` y `.github/workflows/`, que la prueba de enlaces de la documentación necesita.
+
+## [0.1.0] - 2026-11-22
 
 Primera versión del **MID de Flota** (clúster Rodar).
 

@@ -1,12 +1,12 @@
 # Pendientes del MID de Flota
 
-Estado: **versión 0.1.0** en `develop`, con los dos endpoints del enunciado, 148 pruebas y verificada contra el CRUD real de Flota (1.0.0). Aún no se publicó una versión en `main`. Última revisión: 2026-11-22.
+Estado: **versión 0.2.0** en `main`, con los dos endpoints del enunciado, 150 pruebas, verificada contra el CRUD real de Flota y compatible con el gateway real del clúster (Azure API Management, sin token). Última revisión: 2026-12-02.
 
 **Cómo usar este archivo:** marquen `[x]` al terminar, escriban un responsable y trabajen cada punto en una rama `feature/...`.
 
 ## 1. Bloqueantes: sin esto no funciona fuera de la máquina de desarrollo
 
-- [ ] **Subir el repositorio a GitHub** (hoy es solo local; será público) y dar acceso a los compañeros de Flota. Responsable: ______
+- [x] **Subir el repositorio a GitHub**: `NacisCric-2908/ApiFlotaMID`.
 - [ ] **Probar contra Viajes y zonas real.** Hoy solo se probó contra el simulador. Hay que confirmar tres supuestos con ese grupo (si algo difiere, solo cambia `app/adaptadores/salida/zonas_http.py` y `ZONAS_RUTA`):
   1. La ruta: el MID llama `GET {gateway}/viajes/zonas/verificar?lat&lng`.
   2. La respuesta: se usa solo `permitida` (booleano); `permitida: false` significa zona prohibida. Lo demás de `zonas` no se usa.
@@ -16,11 +16,12 @@ Estado: **versión 0.1.0** en `develop`, con los dos endpoints del enunciado, 14
 - [x] **CI/CD y despliegue escritos:** `.github/workflows/ci.yml` (pruebas y validación de Bicep por pull request), `cd.yml` (construye la imagen y despliega a Azure al fusionar a `main`, con OIDC) e `infra/app.bicep` (ingreso interno, secretos de Container Apps). Guía: [docs/despliegue-azure.md](docs/despliegue-azure.md).
 - [ ] **Ejecutar el despliegue de verdad** (nada se ha corrido contra Azure): configurar Azure y GitHub una sola vez según la guía del repositorio ApiFlota (`docs/despliegue-azure.md`) y desplegar en orden ApiFlota → este MID → ApiWategay. Responsable: ______
 - [ ] **Reglas de rama y flujo con pull requests** (marcar el job `pruebas` del CI como requerido). Responsable: ______
-- [ ] **Datos de conexión:** completar la sección 0 de [docs/integracion.md](docs/integracion.md) cuando el gateway esté desplegado (URL pública y credenciales). Responsable: ______
+- [x] **Datos de conexión:** sección 0 de [docs/integracion.md](docs/integracion.md) con el gateway real (`https://rodar-api-gateway.azure-api.net`, prefijo `/flota-mid`, sin token).
+- [ ] **Apuntar el Container App al gateway real:** `az containerapp update -n flota-mid -g <grupo> --set-env-vars GATEWAY_URL=https://rodar-api-gateway.azure-api.net` (con `CLIENT_ID` vacío o sin tocarlo: si `/token` da 404, sigue sin token). Responsable: ______
 
 ## 2. Con el líder del gateway
 
-- [ ] **Las dos rutas del MID llevan reglas de prefijo distintas** (sección 2 de la guía): `/flota/recomendaciones/vehiculo` → `/recomendaciones/vehiculo` (se quita `/flota`), pero `/flota/alertas` → `/flota/alertas` (no se quita). Es consecuencia de cómo define el enunciado las rutas del MID (`/recomendaciones/vehiculo` y `/flota/alertas`). Si el gateway prefiere una regla uniforme, se puede cambiar la ruta del MID; es un cambio pequeño pero **incompatible** del contrato.
+- [x] **Prefijos:** en el APIM el MID tiene su propio prefijo `/flota-mid`, así que ya no hace falta lo siguiente. ~~**Las dos rutas del MID llevan reglas de prefijo distintas** (sección 2 de la guía): `/flota/recomendaciones/vehiculo` → `/recomendaciones/vehiculo` (se quita `/flota`), pero `/flota/alertas` → `/flota/alertas` (no se quita). Es consecuencia de cómo define el enunciado las rutas del MID (`/recomendaciones/vehiculo` y `/flota/alertas`). Si el gateway prefiere una regla uniforme, se puede cambiar la ruta del MID; es un cambio pequeño pero **incompatible** del contrato.~~
 - [ ] **Alcances.** El enunciado no define los del MID; se proponen `recomendaciones:leer` y `alertas:leer`. Acordarlos. Además, la credencial de este MID debe tener `zonas:leer` para consultar a Viajes y zonas.
 - [ ] **Esperas del gateway:** al menos 15 s en las dos rutas (en el peor caso tardan ~10 s por los reintentos).
 
