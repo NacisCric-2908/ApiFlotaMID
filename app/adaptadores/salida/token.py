@@ -6,6 +6,9 @@ venza y lo renueva solo; varias peticiones simultáneas comparten una única sol
 Supone el flujo estándar: POST de formulario con `grant_type=client_credentials` a la ruta `/token` del gateway y
 respuesta JSON con `access_token` y `expires_in` (segundos). Si el gateway publica otra forma, solo cambia este
 archivo.
+
+Si la ruta de token responde 404, el gateway no usa OAuth2 (es el caso del Azure API Management del clúster):
+`obtener` devuelve None desde entonces y las llamadas van sin `Authorization`.
 """
 
 import asyncio
@@ -47,20 +50,28 @@ class TokenGateway:
         self._token: str | None = None
         self._vence = 0.0
         self._candado = asyncio.Lock()
+        self._sin_oauth = False  # True si el gateway respondió 404 en la ruta de token
 
     def _vigente(self) -> bool:
         return self._token is not None and self._reloj() < self._vence
 
-    async def obtener(self) -> str:
+    async def obtener(self) -> str | None:
+        if self._sin_oauth:
+            return None
         if self._vigente():
             return self._token  # type: ignore[return-value]
         async with self._candado:
+            if self._sin_oauth:
+                return None
             if self._vigente():  # otra petición ya lo renovó mientras esperábamos
                 return self._token  # type: ignore[return-value]
             r = await enviar(
                 self._http, SERVICIO, "POST", self._url, data=self._form,
                 reintentos=self._reintentos, backoff_s=self._backoff_s,
             )
+            if r.status_code == 404:  # el gateway no tiene ruta de token: no usa OAuth2
+                self._sin_oauth = True
+                return None
             if r.status_code != 200:
                 raise ServicioNoDisponible(SERVICIO, f"http_{r.status_code}")
             try:
