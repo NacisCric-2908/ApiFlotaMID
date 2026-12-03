@@ -17,7 +17,7 @@ Todo esto lo deja puesto el script `scripts/03-secretos-produccion.sh` del repos
 | Secreto | `FLOTA_CRUD_SECRET` | Lo que este MID envía al CRUD de Flota (el mismo que el CRUD tiene como `GATEWAY_SECRET`) |
 | Secreto | `MID_FLOTA_CLIENT_SECRET` | Contraseña del cliente `mid-flota` en el servicio de tokens: con ella este MID pide su token para llamar a Viajes y zonas por el gateway |
 | Variable (opcional) | `FLOTA_CRUD_URL` | Solo si el CRUD no está en el mismo entorno de Azure. Por defecto es `https://flota-crud.internal.<dominio del entorno>` |
-| Variable (opcional) | `GATEWAY_URL` | Solo si el gateway tiene dominio propio. Por defecto es `https://rodar-gateway.<dominio del entorno>` |
+| Variable | `GATEWAY_URL` | **`https://rodar-api-gateway.azure-api.net`** (el APIM del clúster). Si no se pone, se usa `https://rodar-gateway.<dominio del entorno>` (el KrakenD del repositorio `ApiGateway`) |
 
 ## Cómo se conecta, ya en Azure
 

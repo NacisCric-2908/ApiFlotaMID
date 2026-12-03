@@ -4,16 +4,26 @@ Para quien consume el MID de Flota: la aplicación que le muestra vehículos cer
 
 ## 0. Datos de conexión
 
-> **Pendiente del líder del gateway:** completar esta tabla cuando el gateway esté desplegado. El resto de la guía no cambia.
+**El gateway del clúster es Azure API Management** (lo administra Jan, líder del gateway). Hoy **no pide token**: el gateway agrega `X-Gateway-Secret` y quita el prefijo `/flota-mid` antes de reenviar al MID.
 
 | Dato | Valor |
 | --- | --- |
-| URL base del gateway | _por completar_ |
-| Pedir un token | `POST {gateway}/token` (OAuth2 *client credentials*; forma exacta que publique el gateway) |
-| Prefijo de Flota | `/flota` |
-| `client_id` y secreto de quien consume | _por completar (los entrega el líder del gateway)_ |
-| Alcances del MID de Flota | `recomendaciones:leer`, `alertas:leer` (propuestos; se acuerdan con el líder del gateway) |
-| Ambiente de pruebas | _por completar_ (el mismo gateway, con los 30 vehículos semilla de Flota) |
+| URL base del gateway | `https://rodar-api-gateway.azure-api.net` |
+| Prefijo del MID de Flota | `/flota-mid` (el gateway lo quita al reenviar) |
+| Recomendación | `GET {gateway}/flota-mid/recomendaciones/vehiculo?lat&lng&tipo` |
+| Alertas | `GET {gateway}/flota-mid/flota/alertas` |
+| Token | **No se pide hoy** (`POST {gateway}/token` responde 404). El diseño con token y alcances de la sección 3 está implementado en el repositorio `ApiGateway` y se puede encender después |
+| Contrato para importar en el APIM | [`openapi-3.0.3.json`](openapi-3.0.3.json) (API Management no acepta 3.1; el original es [`openapi.json`](openapi.json)) |
+| Alcances del MID (si se enciende el token) | `recomendaciones:leer`, `alertas:leer` |
+| Ambiente de pruebas | El mismo gateway, con los 30 vehículos semilla de Flota (resultado esperado en la sección 9) |
+
+```bash
+GATEWAY=https://rodar-api-gateway.azure-api.net
+curl "$GATEWAY/flota-mid/recomendaciones/vehiculo?lat=4.711&lng=-74.0721"
+curl "$GATEWAY/flota-mid/flota/alertas"
+```
+
+**Cómo llama el MID a Viajes y zonas:** por el mismo gateway (`GATEWAY_URL` + `/viajes/zonas/verificar`). Si `CLIENT_ID` está vacío, o si `/token` responde 404, va **sin token**; si el gateway pide llave de suscripción, se pone en `GATEWAY_SUBSCRIPTION_KEY` (cabecera `Ocp-Apim-Subscription-Key`).
 
 ## 1. Qué hace y quién lo usa
 
@@ -28,6 +38,8 @@ El MID **no guarda datos propios**: combina el CRUD de Flota (los vehículos) co
 
 Toda llamada pasa por el **API Gateway**. El servicio no es accesible directamente y rechaza con `401` cualquier petición que no traiga la cabecera `X-Gateway-Secret` correcta (la agrega el gateway al reenviar; **los consumidores no la envían ni la conocen**).
 
+> En el APIM del clúster el MID tiene su propio prefijo `/flota-mid` (sección 0), así que no hacen falta las reglas especiales de abajo. La tabla describe el diseño con un solo prefijo `/flota` (el del repositorio `ApiGateway`).
+
 Rutas que debe configurar el gateway (líder del gateway: **las dos reglas de prefijo son distintas**, por cómo está definido el contrato del enunciado):
 
 | Ruta pública del gateway | Se reenvía al MID como | Alcance |
@@ -40,7 +52,7 @@ Reglas del gateway por este servicio: agregar `X-Gateway-Secret` (el valor de `G
 
 ## 3. Autenticación y alcances
 
-El gateway emite el token (ruta `/token`, credenciales por quien consume) y valida token y alcances **antes** de reenviar. El MID no los vuelve a validar; solo los declara en el contrato.
+**Estado actual:** el APIM del clúster no pide token (sección 0). Lo que sigue es el diseño pedido por el enunciado. En ese diseño, el gateway emite el token (ruta `/token`, credenciales por quien consume) y valida token y alcances **antes** de reenviar. El MID no los vuelve a validar; solo los declara en el contrato.
 
 | Alcance | Permite |
 | --- | --- |
